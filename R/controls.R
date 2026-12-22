@@ -216,7 +216,9 @@ filter_checkbox <- function(id, label, sharedData, group, allLevels = FALSE, inl
       ),
       tags$script(type = "application/json",
         `data-for` = id,
-        jsonlite::toJSON(options, dataframe = "columns", pretty = TRUE)
+        HTML(
+          jsonlite::toJSON(options, dataframe = "columns", pretty = TRUE)
+        )
       )
     ),
     c(list(jqueryLib()), crosstalkLibs())
@@ -439,7 +441,9 @@ filter_slider <- function(id, label, sharedData, column, step = NULL,
     do.call(tags$input, sliderProps),
     tags$script(type = "application/json",
       `data-for` = id,
-      jsonlite::toJSON(options, dataframe = "columns", pretty = TRUE)
+      HTML(
+        jsonlite::toJSON(options, dataframe = "columns", pretty = TRUE)
+      )
     )
   )
 

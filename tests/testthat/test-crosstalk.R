@@ -99,3 +99,50 @@ test_that("Shiny modules support SharedData", {
   expect_identical(shiny::isolate(sd2$selection()), res2)
 
 })
+
+test_that("filter controls do not HTML-escape JSON inside script tags", {
+  df <- data.frame(
+    colour = c("Red", "Green", "White & Gold", "Black & Blue", "A < B > C"),
+    x = 1:5,
+    stringsAsFactors = FALSE
+  )
+  rownames(df) <- c("k1", "k2", "k & 3", "k < 4", "k > 5")
+  sd <- SharedData$new(df, group = "grp & 1")
+
+  extract_json <- function(tag, id) {
+    html <- as.character(tag)
+    pattern <- sprintf(
+      '<script type="application/json" data-for="%s">([\\s\\S]*?)</script>',
+      id
+    )
+    m <- regmatches(html, regexec(pattern, html, perl = TRUE))[[1]]
+    expect_length(m, 2)
+    jsonlite::fromJSON(m[2])
+  }
+
+  cb_tag <- filter_checkbox("cb", "Choose colour", sd, ~colour)
+  cb_json <- extract_json(cb_tag, "cb")
+  expect_setequal(names(cb_json$map), df$colour)
+  expect_identical(cb_json$map[["White & Gold"]], "k & 3")
+  expect_identical(cb_json$map[["Black & Blue"]], "k < 4")
+  expect_identical(cb_json$map[["A < B > C"]], "k > 5")
+  expect_identical(cb_json$group, "grp & 1")
+
+  cb_html <- as.character(cb_tag)
+  expect_true(grepl('value="White &amp; Gold"', cb_html, fixed = TRUE))
+  expect_true(grepl('<span>White &amp; Gold</span>', cb_html, fixed = TRUE))
+
+  sel_json <- extract_json(
+    filter_select("sel", "Choose colour", sd, ~colour),
+    "sel"
+  )
+  expect_setequal(names(sel_json$map), df$colour)
+  expect_identical(sel_json$group, "grp & 1")
+
+  slider_json <- extract_json(
+    filter_slider("sl", "Value", sd, ~x),
+    "sl"
+  )
+  expect_identical(slider_json$keys, rownames(df))
+  expect_identical(slider_json$group, "grp & 1")
+})
